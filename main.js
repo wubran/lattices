@@ -192,6 +192,23 @@ class Lattice{
             this.dot(ox - x_vals[i]*this.scale, oy - y_vals[i]*this.scale, 5, this.dotcolor);
         }
     }
+    draw_fundamental_domain(){
+        let ox = canvas.width/2;
+        let oy = canvas.height/2;
+        let b1x = this.b1.x * this.scale;
+        let b1y = this.b1.y * this.scale;
+        let b2x = this.b2.x * this.scale;
+        let b2y = this.b2.y * this.scale;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(ox + b1x, oy + b1y);
+        ctx.lineTo(ox + b1x + b2x, oy + b1y + b2y);
+        ctx.lineTo(ox + b2x, oy + b2y);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(0, 255, 255, 0.2)";
+        ctx.fill();
+    }
+
     draw(){
         this.updateHover(mouseX, mouseY);
         this.draw_axes();
@@ -199,6 +216,9 @@ class Lattice{
             return
         }
         this.draw_grid(this.hoverBasis != null);
+        if (click) {
+            this.draw_fundamental_domain();
+        }
         this.draw_dots();
         this.draw_basis();
     }
