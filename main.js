@@ -6,6 +6,8 @@ var ctx = canvas.getContext('2d');
 var click = false
 var mouseX = 0;
 var mouseY = 0;
+var hideDots = false;
+var randomPoint = null;
 
 // lowkey vibe-coded the hover, click, and drag.
 class Lattice{
@@ -27,6 +29,7 @@ class Lattice{
         this.hoverBasis = null;
         this.hoverThreshold = 12;
         this.draggingBasis = null;
+        this.visiblePoints = [];
     }
     resize(){
         let b1len = Math.hypot(this.b1.x, this.b1.y);
@@ -37,6 +40,7 @@ class Lattice{
         let xLines = intWidth / 5
         this.gridStride = Math.max(Math.round((xLines) / 2), 1);
         console.log("scale:", this.scale, "gridStride:", this.gridStride);
+        this.updateVisiblePoints();
     }
     is_basis(){
         return (this.b1.x*this.b2.y - this.b1.y*this.b2.x) != 0;
@@ -143,10 +147,8 @@ class Lattice{
         if(this.hoverBasis === 'b2') this.draw_dot_at_endpoint(this.b2, this.hoverColor);
     }
     draw_axes(){
-        this.draw_vector({x: 0, y: canvas.height}, this.ycolor);
-        this.draw_vector({x: 0, y: -canvas.height}, this.ycolor);
-        this.draw_vector({x: canvas.width, y: 0}, this.xcolor);
-        this.draw_vector({x: -canvas.width, y: 0}, this.xcolor);
+        this.draw_line(0, canvas.height/2, canvas.width, canvas.height/2, this.ycolor, 2);
+        this.draw_line(canvas.width/2, 0, canvas.width/2, canvas.height, this.xcolor, 2);
     }
     draw_grid(show_all = false){
         // Draw grid lines
@@ -165,32 +167,48 @@ class Lattice{
         this.gridStride = temp;
     }
     draw_dots(){
-        // origin in center of screen
         let ox = canvas.width/2;
         let oy = canvas.height/2;
-        let x_vals = [0];
-        let y_vals = [0];
-        // compute positive linear combinations within screen dumbly
-        for(var i = 0; i < 30; i++){
-            for(var j = 0; j < 30; j++){
-                let x = this.b1.x*i + this.b2.x*j;
-                let y = this.b1.y*i + this.b2.y*j;
-                if (ox + x*this.scale > 0 && ox + x*this.scale < canvas.width && oy + y*this.scale > 0 && oy + y*this.scale < canvas.height){
-                    x_vals.push(x);
-                    y_vals.push(y);
-                }
-                x = this.b1.x*i - this.b2.x*j;
-                y = this.b1.y*i - this.b2.y*j;
-                if (ox + x*this.scale > 0 && ox + x*this.scale < canvas.width && oy + y*this.scale > 0 && oy + y*this.scale < canvas.height){
-                    x_vals.push(x);
-                    y_vals.push(y);
+        for (let point of this.visiblePoints) {
+            this.dot(ox + point.x * this.scale, oy + point.y * this.scale, 5, this.dotcolor);
+        }
+    }
+    updateVisiblePoints(){
+        let ox = canvas.width/2;
+        let oy = canvas.height/2;
+        // let maxCoef = Math.ceil(Math.max(canvas.width, canvas.height) / this.scale) + 5;
+        let maxCoef = 50; 
+        this.visiblePoints = [];
+        for (let i = -maxCoef; i <= maxCoef; i++) {
+            for (let j = -maxCoef; j <= maxCoef; j++) {
+                let x = this.b1.x * i + this.b2.x * j;
+                let y = this.b1.y * i + this.b2.y * j;
+                let screenX = ox + x * this.scale;
+                let screenY = oy + y * this.scale;
+                if (screenX >= 0 && screenX <= canvas.width && screenY >= 0 && screenY <= canvas.height) {
+                    this.visiblePoints.push({x, y});
                 }
             }
         }
-        for(var i = 0; i < x_vals.length; i++){
-            this.dot(ox + x_vals[i]*this.scale, oy + y_vals[i]*this.scale, 5, this.dotcolor);
-            this.dot(ox - x_vals[i]*this.scale, oy - y_vals[i]*this.scale, 5, this.dotcolor);
+    }
+    draw_random_points(){
+        if (!randomPoint) return;
+        let ox = canvas.width/2;
+        let oy = canvas.height/2;
+        this.dot(ox + randomPoint.x * this.scale, oy + randomPoint.y * this.scale, 8, "rgba(255, 165, 0, 1)");
+    }
+    getRandomVisiblePoint(){
+        if (this.visiblePoints.length === 0) {
+            return {x: 0, y: 0};
         }
+        let pt = this.visiblePoints[Math.floor(Math.random() * this.visiblePoints.length)];
+        return {x: pt.x + (Math.random()<0.5?-1:1), y: pt.y + (Math.random()<0.5?-1:1)}
+    }
+    addRandomPoint(){
+        randomPoint = this.getRandomVisiblePoint();
+    }
+    removeRandomPoint(){
+        randomPoint = null;
     }
     draw_fundamental_domain(){
         let ox = canvas.width/2;
@@ -219,7 +237,10 @@ class Lattice{
         if (click) {
             this.draw_fundamental_domain();
         }
-        this.draw_dots();
+        if (!hideDots) {
+            this.draw_dots();
+        }
+        this.draw_random_points();
         this.draw_basis();
     }
     randomize_basis(){
@@ -236,6 +257,10 @@ class Lattice{
             this.b2 = new_b2;
         }
         this.resize();
+    }
+    // TODO:
+    optimize_basis(){
+        return;
     }
 }
 
